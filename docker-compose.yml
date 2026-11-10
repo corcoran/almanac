@@ -18,7 +18,7 @@
 
 services:
   oauth2-proxy:
-    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.5
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6
     container_name: almanac-oauth2-proxy
     restart: unless-stopped
     command:
@@ -239,7 +239,7 @@ services:
   # ghcr.io` wrote) to pull. Mounted read-only. If that PAT expires, pulls fail
   # silently except for the email below — so keep it alive.
   watchtower:
-    image: ghcr.io/nicholas-fedor/watchtower:1.23.2
+    image: ghcr.io/nicholas-fedor/watchtower:1.24.0
     container_name: almanac-watchtower
     restart: unless-stopped
     volumes:
