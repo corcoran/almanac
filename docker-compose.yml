@@ -239,7 +239,7 @@ services:
   # ghcr.io` wrote) to pull. Mounted read-only. If that PAT expires, pulls fail
   # silently except for the email below — so keep it alive.
   watchtower:
-    image: ghcr.io/nicholas-fedor/watchtower:1.24.0
+    image: ghcr.io/nicholas-fedor/watchtower:1.25.0
     container_name: almanac-watchtower
     restart: unless-stopped
     volumes:
