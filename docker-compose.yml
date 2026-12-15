@@ -287,7 +287,7 @@ services:
   #     /OAUTH2_PROXY_CLIENT_* vars above.
   keycloak:
     profiles: ["keycloak"]
-    image: quay.io/keycloak/keycloak:26.7.1
+    image: quay.io/keycloak/keycloak:26.8.2
     container_name: almanac-keycloak
     restart: unless-stopped
     command: start
