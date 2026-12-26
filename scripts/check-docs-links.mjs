@@ -49,7 +49,8 @@ const problems = [];
 let checked = 0;
 
 function check(rawHref, source) {
-  const href = rawHref.startsWith(SITE) ? rawHref.slice(SITE.length) || "/" : rawHref;
+  const onSite = rawHref === SITE || rawHref.startsWith(`${SITE}/`);
+  const href = onSite ? rawHref.slice(SITE.length) || "/" : rawHref;
   if (/^(https?:|mailto:|#)/.test(href) || !href.startsWith("/")) return;
   const [path, fragment] = href.split("#");
   // Static assets are not pages.
