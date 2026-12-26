@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.42.2] - 2026-12-25
+
 ### Security
 
 - The MCP server has stricter token checks and request size limits.
