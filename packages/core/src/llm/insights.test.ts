@@ -596,4 +596,14 @@ describe("stripLookupsLine", () => {
   it("is a no-op on clean text", () => {
     expect(stripLookupsLine("Plain reply.")).toBe("Plain reply.");
   });
+
+  it.each([
+    ["newlines", "\n"],
+    ["unclosed lookups", "[lookups"],
+  ])("handles long runs of %s quickly", (_name, unit) => {
+    const text = `${unit.repeat(60_000)}x`;
+    const start = performance.now();
+    expect(stripLookupsLine(text)).toBe(text);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
 });

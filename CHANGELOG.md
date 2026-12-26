@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The AI coach processes long messages faster.
+
 ### Internal
 
 - The docs, build and test tools no longer use packages with known

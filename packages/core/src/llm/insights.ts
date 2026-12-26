@@ -347,11 +347,22 @@ export function buildInsightsSystemPrompt(
   return { stable, volatile };
 }
 
-const LOOKUPS_LINE = /\n*\[Lookups[^\]\n]*\]\s*$/i;
-
-/** Drops a trailing `[Lookups ...]` line the model wrote in imitation of its notes. */
+/**
+ * Drops a trailing `[Lookups ...]` line the model wrote in imitation of its notes.
+ *
+ * Do not use one regular expression for this. A pattern that ends in `$` is slow
+ * on long text.
+ */
 export function stripLookupsLine(text: string): string {
-  return text.replace(LOOKUPS_LINE, "");
+  const trimmed = text.trimEnd();
+  if (!trimmed.endsWith("]")) return text;
+  const from =
+    Math.max(trimmed.lastIndexOf("\n"), trimmed.lastIndexOf("]", trimmed.length - 2)) + 1;
+  const offset = trimmed.slice(from).search(/\[Lookups/i);
+  if (offset === -1) return text;
+  let end = from + offset;
+  while (text[end - 1] === "\n") end--;
+  return text.slice(0, end);
 }
 
 /**
