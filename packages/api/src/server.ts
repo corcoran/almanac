@@ -7,7 +7,7 @@ import {
   llmLimitConfigError,
   loadLlmConfig,
 } from "@almanac/core/llm";
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyServerOptions, LogController } from "fastify";
 import {
   serializerCompiler,
   validatorCompiler,
@@ -113,7 +113,7 @@ export function buildApp(opts: AppOptions): FastifyInstance {
     // We log one rich line per request via the onResponse hook below (which
     // runs after auth, so it has userId), instead of Fastify's default
     // incoming+completed pair. See logger.ts.
-    disableRequestLogging: true,
+    logController: new LogController({ disableRequestLogging: true }),
   }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
