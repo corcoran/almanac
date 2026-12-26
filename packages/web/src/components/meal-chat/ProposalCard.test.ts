@@ -115,8 +115,7 @@ describe("ProposalCard — estimated", () => {
       },
     });
     await wrapper.find('[data-test="card-log"]').trigger("click");
-    const [body] = (wrapper.emitted("log-estimated")?.[0] ?? []) as [Record<string, unknown>];
-    expect(body.eaten_at).toBe("2026-06-22T12:30:00"); // captured date kept, not 06-23
+    expect(wrapper.emitted("log-estimated")?.[0]?.[0]?.eaten_at).toBe("2026-06-22T12:30:00"); // captured date kept, not 06-23
   });
 
   it("composes a user-edited time onto the captured date too", async () => {
@@ -129,8 +128,7 @@ describe("ProposalCard — estimated", () => {
     });
     await wrapper.find('[data-test="card-time"]').setValue("13:45");
     await wrapper.find('[data-test="card-log"]').trigger("click");
-    const [body] = (wrapper.emitted("log-estimated")?.[0] ?? []) as [Record<string, unknown>];
-    expect(body.eaten_at).toBe("2026-06-22T13:45:00"); // edited time, captured date
+    expect(wrapper.emitted("log-estimated")?.[0]?.[0]?.eaten_at).toBe("2026-06-22T13:45:00"); // edited time, captured date
   });
 
   it("falls back to viewedDate when the meal carries no captured date", async () => {
@@ -140,8 +138,7 @@ describe("ProposalCard — estimated", () => {
     });
     await wrapper.find('[data-test="card-time"]').setValue("09:15");
     await wrapper.find('[data-test="card-log"]').trigger("click");
-    const [body] = (wrapper.emitted("log-estimated")?.[0] ?? []) as [Record<string, unknown>];
-    expect(body.eaten_at).toBe("2026-06-22T09:15:00");
+    expect(wrapper.emitted("log-estimated")?.[0]?.[0]?.eaten_at).toBe("2026-06-22T09:15:00");
   });
 
   it("inherits the conversation's established DATE (not just time) on a re-estimate", async () => {
@@ -158,8 +155,7 @@ describe("ProposalCard — estimated", () => {
       },
     });
     await wrapper.find('[data-test="card-log"]').trigger("click");
-    const [body] = (wrapper.emitted("log-estimated")?.[0] ?? []) as [Record<string, unknown>];
-    expect(body.eaten_at).toBe("2026-06-22T12:30:00");
+    expect(wrapper.emitted("log-estimated")?.[0]?.[0]?.eaten_at).toBe("2026-06-22T12:30:00");
   });
 
   it("pre-checks Save when suggest_store is true and passes it through on log", async () => {
