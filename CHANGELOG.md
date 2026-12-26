@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Internal
 
+- The web dev server listens on this machine only. Use `--lan` to open it to
+  the network.
 - Signing in with Google no longer re-asks for consent every time, so Google
   stops emailing a "granted access" alert on each sign-in.
 - oauth2-proxy is pinned to v7.15.6, which fixes two critical authentication

@@ -70,9 +70,10 @@ ALMANAC_ALLOWED_EMAILS="$ALLOWED_EMAILS_SRC" \
   pnpm --filter @almanac/api dev > /tmp/almanac-api.log 2>&1 &
 echo "api:$!" >> "$PIDFILE"
 
+# The oauth2-proxy container reaches Vite through the Docker bridge, not loopback.
 echo "==> starting almanac-web (vite) on :5173"
 ALMANAC_DEV_EMAIL="$ALMANAC_DEV_EMAIL" \
-  pnpm --filter @almanac/web dev > /tmp/almanac-web.log 2>&1 &
+  pnpm --filter @almanac/web dev --host 0.0.0.0 > /tmp/almanac-web.log 2>&1 &
 echo "web:$!" >> "$PIDFILE"
 
 echo "==> starting almanac-mcp (Streamable HTTP) on :${MCP_PORT}"
