@@ -22,7 +22,7 @@ async function checkToken(api: ApiClient, bearer: string): Promise<TokenCheck> {
 // Handles /mcp requests, with or without OAuth. The bearer token comes from the
 // Authorization header. It is a PAT or an OAuth token, and the API validates it.
 export function createMcpHttpHandler(mcpDeps: McpDeps) {
-  const transports = new Map<string, StreamableHTTPServerTransport>();
+  const sessions = new Map<string, { bearer: string; transport: StreamableHTTPServerTransport }>();
 
   return async function handleMcpRequest(req: http.IncomingMessage, res: http.ServerResponse) {
     const authz = req.headers.authorization ?? "";
@@ -36,9 +36,12 @@ export function createMcpHttpHandler(mcpDeps: McpDeps) {
 
     const sessionId = req.headers["mcp-session-id"];
     if (typeof sessionId === "string") {
-      const existing = transports.get(sessionId);
-      if (existing) {
-        await existing.handleRequest(req, res);
+      const session = sessions.get(sessionId);
+      // Tool calls use the token that opened the session, so only that token can
+      // use it. A different token gets the 404 below, not a 401: a client with a
+      // new token must open a new session, not discard the token.
+      if (session?.bearer === bearer) {
+        await session.transport.handleRequest(req, res);
         return;
       }
       // Session ID not recognized (e.g. server restarted, in-memory map
@@ -87,7 +90,7 @@ export function createMcpHttpHandler(mcpDeps: McpDeps) {
       maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
       sessionIdGenerator: () => randomUUID(),
       onsessioninitialized: (sid) => {
-        transports.set(sid, transport);
+        sessions.set(sid, { bearer, transport });
       },
     });
 
@@ -95,7 +98,7 @@ export function createMcpHttpHandler(mcpDeps: McpDeps) {
     await perConnectionServer.connect(transport);
 
     transport.onclose = () => {
-      if (transport.sessionId) transports.delete(transport.sessionId);
+      if (transport.sessionId) sessions.delete(transport.sessionId);
     };
 
     await transport.handleRequest(req, res);
