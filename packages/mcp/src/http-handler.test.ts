@@ -23,6 +23,7 @@ describe("createMcpHttpHandler", () => {
   let server: http.Server;
   let url: string;
   let token: string;
+  let otherToken: string;
 
   async function serve(apiUrl: string): Promise<void> {
     const handle = createMcpHttpHandler({ api: new ApiClient({ baseUrl: apiUrl }) });
@@ -53,6 +54,7 @@ describe("createMcpHttpHandler", () => {
       sex: "male",
     });
     token = mintToken(app.db, { user_id, name: "http-handler-test" }).token;
+    otherToken = mintToken(app.db, { user_id, name: "http-handler-other" }).token;
     await app.listen({ port: 0, host: "127.0.0.1" });
     await serve(`http://127.0.0.1:${(app.server.address() as AddressInfo).port}`);
   });
@@ -101,6 +103,33 @@ describe("createMcpHttpHandler", () => {
     });
     await res.body?.cancel();
     expect(res.status).toBe(401);
+  });
+
+  it.each([
+    "POST",
+    "GET",
+    "DELETE",
+  ])("hides an open session from %s with a different token", async (method) => {
+    const sessionId = await openSession();
+    const listTools = { jsonrpc: "2.0", id: 2, method: "tools/list" };
+    for (const bearer of ["made-up", otherToken]) {
+      const res = await fetch(url, {
+        method,
+        headers: {
+          authorization: `Bearer ${bearer}`,
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+          "mcp-session-id": sessionId,
+        },
+        ...(method === "POST" ? { body: JSON.stringify(listTools) } : {}),
+      });
+      await res.body?.cancel();
+      expect(res.status).toBe(404);
+    }
+
+    const res = await post(token, listTools, sessionId);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('"tools"');
   });
 
   it("answers an unknown token without waiting for the request body", async () => {
