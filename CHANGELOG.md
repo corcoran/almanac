@@ -7,18 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Internal
+
+- The docs, build and test tools no longer use packages with known
+  vulnerabilities.
+
 ## [1.42.2] - 2026-12-25
 
 ### Security
 
-- The MCP server has stricter token checks and request size limits.
-- Updated dependencies with known vulnerabilities, including Fastify, Express,
-  and the MCP SDK.
+- The MCP server checks tokens more strictly and limits the size of each
+  request.
+- This release updates Fastify, Express, the MCP SDK and other packages to fix
+  known vulnerabilities.
 
 ### Internal
 
-- The web dev server listens on this machine only. Use `--lan` to open it to
-  the network.
+- The web dev server listens on the local machine only. To open it to the
+  network, use `--lan`.
 - Signing in with Google no longer re-asks for consent every time, so Google
   stops emailing a "granted access" alert on each sign-in.
 - oauth2-proxy is pinned to v7.15.6, which fixes two critical authentication

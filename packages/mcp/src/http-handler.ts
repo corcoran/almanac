@@ -19,9 +19,8 @@ async function checkToken(api: ApiClient, bearer: string): Promise<TokenCheck> {
   }
 }
 
-// Handler for /mcp requests — shared between OAuth and non-OAuth modes.
-// The bearer is captured from the Authorization header (either a PAT or
-// an OAuth-issued token) and threaded to the API.
+// Handles /mcp requests, with or without OAuth. The bearer token comes from the
+// Authorization header. It is a PAT or an OAuth token, and the API validates it.
 export function createMcpHttpHandler(mcpDeps: McpDeps) {
   const transports = new Map<string, StreamableHTTPServerTransport>();
 
@@ -70,10 +69,10 @@ export function createMcpHttpHandler(mcpDeps: McpDeps) {
       return;
     }
 
-    // Must run before the transport handles the request, which reads the body.
+    // Check the token first, because the transport reads the request body.
     const tokenCheck = await checkToken(mcpDeps.api, bearer);
     if (tokenCheck !== "valid") {
-      // 401 makes clients discard their token, so an API outage must not use it.
+      // Clients discard their token on a 401, so return 503 if the API is down.
       res.statusCode = tokenCheck === "invalid" ? 401 : 503;
       res.setHeader("content-type", "application/json");
       res.end(
