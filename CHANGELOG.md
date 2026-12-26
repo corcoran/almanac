@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- The MCP server has stricter token checks and request size limits.
 - Updated dependencies with known vulnerabilities, including Fastify, Express,
   and the MCP SDK.
 

@@ -38,6 +38,8 @@ export function buildMcpServer(baseDeps: McpDeps, getToken: () => string): McpSe
     {
       capabilities: { tools: {}, resources: {} },
       instructions: ALMANAC_MCP_INSTRUCTIONS,
+      // The SDK sets no limit by default.
+      maxToolInputElements: 10_000,
     },
   );
   registerTools(server, deps);
