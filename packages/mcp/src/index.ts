@@ -1,13 +1,12 @@
-import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import http from "node:http";
 import { mcpAuthRouter } from "@modelcontextprotocol/sdk/server/auth/router.js";
 import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import express from "express";
 import { ApiClient } from "./client.js";
 import { loadConfig } from "./config.js";
+import { createMcpHttpHandler } from "./http-handler.js";
 import { AlmanacOAuthProvider } from "./oauth-provider.js";
 import { createOidcClient } from "./oidc.js";
 import { buildMcpServer } from "./server.js";
@@ -115,8 +114,6 @@ if (cfg.ALMANAC_MCP_TRANSPORT === "stdio") {
   // In both modes, PATs continue to work — the /mcp handler accepts any
   // Bearer token and threads it to the API for validation.
 
-  const transports = new Map<string, StreamableHTTPServerTransport>();
-
   // Load allowed emails for the OAuth allowlist.
   function loadAllowedEmails(): Set<string> {
     const raw = cfg.ALMANAC_ALLOWED_EMAILS ?? cfg.ALMANAC_MCP_ALLOWED_EMAILS ?? "";
@@ -158,83 +155,7 @@ if (cfg.ALMANAC_MCP_TRANSPORT === "stdio") {
     oauthPublicUrl !== undefined &&
     oauthIssuer !== undefined;
 
-  // Handler for /mcp requests — shared between OAuth and non-OAuth modes.
-  // The bearer is captured from the Authorization header (either a PAT or
-  // an OAuth-issued token) and threaded to the API.
-  async function handleMcpRequest(
-    req: http.IncomingMessage,
-    res: http.ServerResponse,
-    bearerOverride?: string,
-  ) {
-    const sessionId = req.headers["mcp-session-id"];
-    if (typeof sessionId === "string") {
-      const existing = transports.get(sessionId);
-      if (existing) {
-        await existing.handleRequest(req, res);
-        return;
-      }
-      // Session ID not recognized (e.g. server restarted, in-memory map
-      // wiped). Return 404 per the Streamable HTTP spec — this signals the
-      // client to discard the stale session and re-initialize.
-      res.statusCode = 404;
-      res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ error: "Session not found" }));
-      return;
-    }
-
-    // No session yet, so the only thing that can follow is an initialize —
-    // which is a POST. Clients that open the SSE stream first (GET) land here;
-    // handing that to a fresh transport gets "Server not initialized" (400),
-    // which reads as a broken server rather than "initialize first". 405 with
-    // Allow tells the client to POST instead.
-    if (req.method !== "POST") {
-      res.statusCode = 405;
-      res.setHeader("content-type", "application/json");
-      res.setHeader("allow", "POST");
-      res.end(
-        JSON.stringify({
-          jsonrpc: "2.0",
-          error: { code: -32000, message: "Method Not Allowed: initialize with POST first" },
-          id: null,
-        }),
-      );
-      return;
-    }
-
-    // Determine the bearer token. OAuth-mode passes it via bearerOverride
-    // (already verified by the auth middleware). PAT-mode extracts it from
-    // the Authorization header directly.
-    const bearer =
-      bearerOverride ??
-      (() => {
-        const authz = req.headers.authorization ?? "";
-        if (!authz.startsWith("Bearer ")) return null;
-        return authz.slice(7);
-      })();
-
-    if (!bearer) {
-      res.statusCode = 401;
-      res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ error: "Missing Authorization: Bearer <token>" }));
-      return;
-    }
-
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: () => randomUUID(),
-      onsessioninitialized: (sid) => {
-        transports.set(sid, transport);
-      },
-    });
-
-    const perConnectionServer = buildMcpServer(mcpDeps, () => bearer);
-    await perConnectionServer.connect(transport);
-
-    transport.onclose = () => {
-      if (transport.sessionId) transports.delete(transport.sessionId);
-    };
-
-    await transport.handleRequest(req, res);
-  }
+  const handleMcpRequest = createMcpHttpHandler(mcpDeps);
 
   if (oauthEnabled) {
     // ─── OAuth 2.1 mode ───────────────────────────────────────────
@@ -278,39 +199,7 @@ if (cfg.ALMANAC_MCP_TRANSPORT === "stdio") {
       );
     });
 
-    // /mcp — the actual MCP endpoint. The SDK's bearerAuth middleware
-    // runs before this via the auth router's RequiredBearerAuth, but
-    // since we're handling /mcp ourselves (not via the auth router),
-    // we manually extract and validate the token.
-    app.all("/mcp", async (req, res) => {
-      const authz = req.headers.authorization ?? "";
-      if (!authz.startsWith("Bearer ")) {
-        res.status(401).json({ error: "Missing Authorization: Bearer <token>" });
-        return;
-      }
-      const token = authz.slice(7);
-
-      // Try OAuth token first, fall back to treating it as a PAT.
-      // OAuth tokens are verified in-memory; PATs are passed through
-      // to the API which validates them against the DB.
-      let bearer = token;
-      try {
-        const authInfo = await oauthProvider.verifyAccessToken(token);
-        // OAuth token verified. The email is in authInfo.extra.email.
-        // For the POC, we pass the OAuth token itself as the bearer —
-        // the API will need to also accept OAuth tokens, OR we could
-        // mint a PAT on the fly. For now, we use X-Forwarded-Email
-        // via a direct API call to resolve the user.
-        // TODO: In production, auto-mint a PAT on first OAuth login
-        // and cache the mapping.
-        bearer = token;
-        console.error(`OAuth token verified for ${(authInfo.extra as { email?: string })?.email}`);
-      } catch {
-        // Not an OAuth token — assume it's a PAT, pass through.
-      }
-
-      await handleMcpRequest(req, res, bearer);
-    });
+    app.all("/mcp", handleMcpRequest);
 
     const httpServer = app.listen(cfg.ALMANAC_MCP_PORT, cfg.ALMANAC_MCP_HOST, () => {
       console.error(

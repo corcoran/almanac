@@ -7,12 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- The MCP server has stricter token checks and request size limits.
+- Updated dependencies with known vulnerabilities, including Fastify, Express,
+  and the MCP SDK.
+
 ### Internal
 
+- The web dev server listens on this machine only. Use `--lan` to open it to
+  the network.
 - Signing in with Google no longer re-asks for consent every time, so Google
   stops emailing a "granted access" alert on each sign-in.
-- oauth2-proxy is pinned to v7.15.5, which fixes two critical authentication
-  bypasses. Watchtower is pinned to 1.23.2.
+- oauth2-proxy is pinned to v7.15.6, which fixes two critical authentication
+  bypasses. Watchtower is pinned to 1.26.0.
 
 ## [1.42.1] - 2026-10-26
 

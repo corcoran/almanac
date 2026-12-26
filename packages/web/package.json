@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 5173",
+    "dev": "vite --port 5173",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 5173",
     "typecheck": "vue-tsc -b --noEmit",
@@ -14,10 +14,10 @@
   "dependencies": {
     "@almanac/core": "workspace:*",
     "@vueuse/core": "^14.3.0",
-    "markdown-it": "^14.2.0",
+    "markdown-it": "^14.4.0",
     "pinia": "^3.0.4",
-    "vue": "^3.5.35",
-    "zod": "^4.4.3"
+    "vue": "^3.5.48",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/markdown-it": "^14.1.2",
@@ -25,8 +25,8 @@
     "@vue/test-utils": "^2.4.11",
     "jsdom": "^29.1.1",
     "typescript": "^6.0.3",
-    "vite": "^8.0.16",
-    "vitest": "^4.1.8",
+    "vite": "^8.4.6",
+    "vitest": "^4.1.12",
     "vue-tsc": "^3.3.3"
   }
 }
