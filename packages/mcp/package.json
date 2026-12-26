@@ -14,10 +14,10 @@
   },
   "dependencies": {
     "@almanac/core": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "express": "^5.2.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "express": "^5.3.0",
     "jose": "^6.2.8",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@almanac/api": "workspace:*",
@@ -25,6 +25,6 @@
     "@types/node": "^20.19.41",
     "tsx": "^4.22.4",
     "typescript": "^6.0.3",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.12"
   }
 }
